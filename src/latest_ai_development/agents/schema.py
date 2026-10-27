@@ -74,6 +74,11 @@ class AgentDefinition(BaseModel):
                 raise ValueError(f"agent model '{model.provider}/{model.model_id}' must be unique")
             seen_models.add(model_key)
 
+        if len(models) > 1 and any(model.provider.strip().lower() == "litellm" for model in models):
+            raise ValueError(
+                "An agent using LiteLLM must configure one primary model; fallback models are unsupported"
+            )
+
         return models
 
 

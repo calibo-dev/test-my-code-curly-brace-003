@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from langchain_ollama import ChatOllama
@@ -9,7 +10,7 @@ from langchain_openai import ChatOpenAI
 
 from latest_ai_development.core.settings import Settings
 
-SUPPORTED_PROVIDERS = ("OpenAI", "AnthropicAI", "GeminiAI", "BedrockAI", "Ollama")
+SUPPORTED_PROVIDERS = ("OpenAI", "AnthropicAI", "GeminiAI", "BedrockAI", "LiteLLM", "Ollama")
 
 # models.yaml uses provider-neutral names. LangChain provider classes use slightly
 # different names. This mapping tells the app how to translate each provider.
@@ -36,6 +37,13 @@ PROVIDER_PARAMETER_NAMES = {
         "topP": "top_p",
         "maxOutputTokens": "max_tokens",
         "additionalModelRequestFields": "additional_model_request_fields",
+    },
+    "litellm": {
+        "temperature": "temperature",
+        "topP": "top_p",
+        "maxOutputTokens": "max_tokens",
+        "presencePenalty": "presence_penalty",
+        "frequencyPenalty": "frequency_penalty",
     },
     "ollama": {
         "temperature": "temperature",
@@ -164,6 +172,40 @@ def build_ollama_llm(
     return ChatOllama(**model_parameters, base_url=settings.ollama_base_url)
 
 
+def build_litellm_llm(
+    settings: Settings,
+    model_name: str,
+    parameters: dict[str, Any],
+) -> Any:
+    """Create a model served by a LiteLLM proxy."""
+    try:
+        from langchain_litellm import ChatLiteLLM
+    except ImportError as exc:
+        raise ImportError(
+            "LiteLLM provider requires the 'langchain-litellm' package. Run `uv sync`."
+        ) from exc
+
+    model_parameters = build_model_parameters("litellm", model_name, parameters)
+    auth_name = model_parameters.pop("auth", None)
+    api_base = model_parameters.pop("litellm_api_base", None) or model_parameters.pop(
+        "api_base", None
+    )
+    model_parameters.pop("config_name", None)
+    if not isinstance(auth_name, str) or not auth_name.strip():
+        raise ValueError("LiteLLM model configuration requires an auth environment variable name")
+    api_key = os.getenv(auth_name.strip(), "").strip()
+    if not api_key:
+        raise ValueError(f"LiteLLM API key environment variable '{auth_name}' is not set")
+    if not isinstance(api_base, str) or not api_base.strip():
+        raise ValueError("LiteLLM model configuration requires litellm_api_base")
+    return ChatLiteLLM(
+        **model_parameters,
+        api_base=api_base,
+        api_key=api_key,
+        custom_llm_provider="litellm_proxy",
+    )
+
+
 # create_llm() uses this dictionary to choose the right provider function.
 # To add a new provider, create a new build_*_llm function and add it here.
 PROVIDER_BUILDERS = {
@@ -171,6 +213,7 @@ PROVIDER_BUILDERS = {
     "anthropicai": build_anthropic_llm,
     "geminiai": build_gemini_llm,
     "bedrockai": build_bedrock_llm,
+    "litellm": build_litellm_llm,
     "ollama": build_ollama_llm,
 }
 

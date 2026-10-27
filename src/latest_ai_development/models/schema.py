@@ -51,7 +51,15 @@ class ModelDefinition(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    config_name: str | None = None
+    auth: str | None = None
+    litellm_api_base: str | None = None
+    # Backward-compatible spelling accepted by older generated models.yaml files.
+    api_base: str | None = None
     parameters: ModelParameters = Field(default_factory=ModelParameters)
+
+
+ConfiguredModel = ModelDefinition
 
 
 class ProviderDefinition(BaseModel):
@@ -59,14 +67,14 @@ class ProviderDefinition(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    models: dict[str, ModelDefinition] = Field(min_length=1)
+    models: dict[str, ConfiguredModel] = Field(min_length=1)
 
     @field_validator("models")
     @classmethod
     def validate_models(
         cls,
-        models: dict[str, ModelDefinition],
-    ) -> dict[str, ModelDefinition]:
+        models: dict[str, ConfiguredModel],
+    ) -> dict[str, ConfiguredModel]:
         """Reject blank model names in the provider catalog."""
         _validate_model_names(models)
         return models
@@ -99,4 +107,14 @@ class ModelsConfiguration(BaseModel):
         for provider_name in providers:
             if not provider_name.strip():
                 raise ValueError("provider names must not be empty")
+            if provider_name.strip().lower() == "litellm":
+                for model_name, model in providers[provider_name].models.items():
+                    if not model.config_name or not model.auth:
+                        raise ValueError(
+                            f"LiteLLM model '{model_name}' requires config_name and auth"
+                        )
+                    if not (model.litellm_api_base or model.api_base):
+                        raise ValueError(
+                            f"LiteLLM model '{model_name}' requires litellm_api_base"
+                        )
         return providers
