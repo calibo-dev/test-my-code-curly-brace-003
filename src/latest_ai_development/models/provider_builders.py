@@ -5,10 +5,11 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from dotenv import load_dotenv
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 
-from latest_ai_development.core.settings import Settings
+from latest_ai_development.core.settings import BASE_DIR, Settings
 
 SUPPORTED_PROVIDERS = ("OpenAI", "AnthropicAI", "GeminiAI", "BedrockAI", "LiteLLM", "Ollama")
 
@@ -23,8 +24,6 @@ PROVIDER_PARAMETER_NAMES = {
         "frequencyPenalty": "frequency_penalty",
     },
     "anthropicai": {
-        "temperature": "temperature",
-        "topP": "top_p",
         "maxOutputTokens": "max_tokens",
     },
     "geminiai": {
@@ -33,15 +32,10 @@ PROVIDER_PARAMETER_NAMES = {
         "maxOutputTokens": "max_output_tokens",
     },
     "bedrockai": {
-        "temperature": "temperature",
-        "topP": "top_p",
         "maxOutputTokens": "max_tokens",
         "additionalModelRequestFields": "additional_model_request_fields",
     },
     "litellm": {
-        "temperature": "temperature",
-        "topP": "top_p",
-        "maxOutputTokens": "max_tokens",
         "presencePenalty": "presence_penalty",
         "frequencyPenalty": "frequency_penalty",
     },
@@ -193,9 +187,13 @@ def build_litellm_llm(
     model_parameters.pop("config_name", None)
     if not isinstance(auth_name, str) or not auth_name.strip():
         raise ValueError("LiteLLM model configuration requires an auth environment variable name")
-    api_key = os.getenv(auth_name.strip(), "").strip()
+    load_dotenv(BASE_DIR / ".env")
+    secret_name = os.getenv(auth_name.strip(), "").strip()
+    if not secret_name:
+        raise ValueError(f"LiteLLM auth environment variable '{auth_name}' is not set")
+    api_key = resolve_api_key(secret_name, settings)
     if not api_key:
-        raise ValueError(f"LiteLLM API key environment variable '{auth_name}' is not set")
+        raise ValueError(f"LiteLLM API key secret '{secret_name}' was not found")
     if not isinstance(api_base, str) or not api_base.strip():
         raise ValueError("LiteLLM model configuration requires litellm_api_base")
     return ChatLiteLLM(
