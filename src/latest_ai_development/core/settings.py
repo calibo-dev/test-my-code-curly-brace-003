@@ -52,7 +52,6 @@ class Settings(BaseSettings):
     anthropicai_api_key_secret: str | None = Field(default=None, alias="ANTHROPICAI_API_KEY_SECRET")
     geminiai_api_key_secret: str | None = Field(default=None, alias="GEMINIAI_API_KEY_SECRET")
     bedrockai_api_key_secret: str | None = Field(default=None, alias="BEDROCK_AI_API_KEY_SECRET")
-    litellm_api_key_secret: str | None = Field(default=None, alias="LITELLM_AI_API_KEY_SECRET")
     # None means unconfigured, not a default server address. The Ollama builder
     # requires a real environment value only when an active model uses Ollama.
     ollama_base_url: str | None = Field(default=None, alias="OLLAMA_BASE_URL")

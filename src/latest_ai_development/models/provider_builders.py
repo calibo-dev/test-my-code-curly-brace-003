@@ -191,7 +191,7 @@ def build_litellm_llm(
     api_key = _resolve_required_api_key(
         api_key_name,
         "LiteLLM",
-        "LITELLM_AI_API_KEY_SECRET",
+        auth_name,
         settings=settings,
     )
     if not api_key:
