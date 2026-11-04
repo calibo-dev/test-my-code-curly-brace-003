@@ -187,13 +187,15 @@ def build_litellm_llm(
     model_parameters.pop("config_name", None)
     if not isinstance(auth_name, str) or not auth_name.strip():
         raise ValueError("LiteLLM model configuration requires an auth environment variable name")
-    load_dotenv(BASE_DIR / ".env")
-    secret_name = os.getenv(auth_name.strip(), "").strip()
-    if not secret_name:
-        raise ValueError(f"LiteLLM auth environment variable '{auth_name}' is not set")
-    api_key = resolve_api_key(secret_name, settings)
+    api_key_name = os.getenv(auth_name.strip(), "").strip()
+    api_key = _resolve_required_api_key(
+        api_key_name,
+        "LiteLLM",
+        "LITELLM_AI_API_KEY_SECRET",
+        settings=settings,
+    )
     if not api_key:
-        raise ValueError(f"LiteLLM API key secret '{secret_name}' was not found")
+        raise ValueError(f"LiteLLM API key environment variable '{auth_name}' is not set")
     if not isinstance(api_base, str) or not api_base.strip():
         raise ValueError("LiteLLM model configuration requires litellm_api_base")
     return ChatLiteLLM(
