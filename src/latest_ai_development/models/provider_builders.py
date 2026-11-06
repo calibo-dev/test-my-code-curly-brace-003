@@ -35,10 +35,6 @@ PROVIDER_PARAMETER_NAMES = {
         "maxOutputTokens": "max_tokens",
         "additionalModelRequestFields": "additional_model_request_fields",
     },
-    "litellm": {
-        "presencePenalty": "presence_penalty",
-        "frequencyPenalty": "frequency_penalty",
-    },
     "ollama": {
         "temperature": "temperature",
         "topP": "top_p",
