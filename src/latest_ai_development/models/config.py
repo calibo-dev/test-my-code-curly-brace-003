@@ -51,7 +51,12 @@ def get_model_parameters(
             f"Model '{model_name}' is not configured for provider '{provider_name}' in models.yaml"
         )
 
-    return model.parameters.as_provider_parameters()
+    parameters = model.parameters.as_provider_parameters()
+    for field_name in ("config_name", "auth", "litellm_api_base", "api_base"):
+        value = getattr(model, field_name, None)
+        if value is not None:
+            parameters[field_name] = value
+    return parameters
 
 
 def _find_provider(
